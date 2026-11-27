@@ -1,9 +1,12 @@
 package com.example.introspring.repositories;
 
+import com.example.introspring.dto.UsuarioDetalle;
 import com.example.introspring.models.Usuario;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -55,5 +58,29 @@ public class UsuarioRepository {
                 """;
         Integer id = jdbc.queryForObject(sql, Integer.class, nombre, correo, contrasenaHash, rol);
         return buscarPorId(id).orElseThrow();
+    }
+
+    private static final RowMapper<UsuarioDetalle> DETALLE_MAPPER = (rs, fila) -> new UsuarioDetalle(
+            rs.getInt("id_usuario"),
+            rs.getString("nombre_usuario"),
+            rs.getString("correo"),
+            rs.getString("telefono"),
+            rs.getString("nombre_rol"),
+            rs.getString("estado"),
+            rs.getObject("fecha_registro", LocalDate.class));
+
+    private static final String SELECT_DETALLE = """
+            SELECT u.id_usuario, u.nombre_usuario, u.correo, u.telefono, r.nombre_rol, u.estado,
+                   u.fecha_registro::date AS fecha_registro
+            FROM usuarios u
+            JOIN roles r ON r.id_rol = u.id_rol
+            """;
+
+    public List<UsuarioDetalle> listarDetalle() {
+        return jdbc.query(SELECT_DETALLE + " ORDER BY u.nombre_usuario", DETALLE_MAPPER);
+    }
+
+    public Optional<UsuarioDetalle> buscarDetalle(int id) {
+        return jdbc.query(SELECT_DETALLE + " WHERE u.id_usuario = ?", DETALLE_MAPPER, id).stream().findFirst();
     }
 }
